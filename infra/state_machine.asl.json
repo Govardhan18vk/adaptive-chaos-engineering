@@ -1,0 +1,74 @@
+{
+  "Comment": "Three-stage local chaos engineering workflow",
+  "StartAt": "LambdaA",
+  "States": {
+    "LambdaA": {
+      "Type": "Task",
+      "Resource": "${LAMBDA_A_ARN}",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 1
+        }
+      ],
+      "Next": "LambdaB",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "WorkflowFailed"
+        }
+      ]
+    },
+    "LambdaB": {
+      "Type": "Task",
+      "Resource": "${LAMBDA_B_ARN}",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 1
+        }
+      ],
+      "Next": "LambdaC",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "WorkflowFailed"
+        }
+      ]
+    },
+    "LambdaC": {
+      "Type": "Task",
+      "Resource": "${LAMBDA_C_ARN}",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 1
+        }
+      ],
+      "Next": "WorkflowSucceeded",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "WorkflowFailed"
+        }
+      ]
+    },
+    "WorkflowSucceeded": {
+      "Type": "Succeed"
+    },
+    "WorkflowFailed": {
+      "Type": "Fail",
+      "Error": "WorkflowStageFailed",
+      "Cause": "A controlled fault caused the workflow to fail"
+    }
+  }
+}
